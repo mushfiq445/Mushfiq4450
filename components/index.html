@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ScholarAI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.27.0",
+    "uuid": "https://aistudiocdn.com/uuid@^13.0.0"
+  }
+}
+</script>
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            'light-bg': '#FFFFFF',
+            'dark-bg': '#212121',
+            'model-light-bg': '#F7F7F8',
+            'model-dark-bg': '#2F2F2F',
+            'accent': '#3B82F6',
+          }
+        }
+      }
+    }
+</script>
+<style>
+  body {
+    background-color: #FFFFFF; /* light-bg */
+    font-family: 'Inter', sans-serif;
+  }
+  .dark body {
+    background-color: #212121; /* dark-bg */
+  }
+  .sidebar {
+    transition: transform 0.3s ease-in-out;
+  }
+  .sidebar-overlay {
+    transition: opacity 0.3s ease-in-out;
+  }
+  
+  /* Search result flicker animation */
+  @keyframes flicker {
+    50% { background-color: var(--flicker-color); }
+  }
+  .search-result-flicker {
+    --flicker-color: rgba(0, 0, 0, 0.08); /* light black flicker */
+    animation: flicker 0.8s ease-in-out;
+  }
+  .dark .search-result-flicker {
+    --flicker-color: rgba(255, 255, 255, 0.08); /* off-white flicker */
+  }
+
+  /* Futuristic Login & UI Styles */
+  :root {
+    --glow-color: #38bdf8; /* cyan-400 */
+    --glass-bg: rgba(247, 247, 248, 0.7);
+    --glass-border: rgba(0, 0, 0, 0.1);
+    --futuristic-bg-start: #111827; /* gray-900 */
+    --futuristic-bg-mid: #4338ca; /* indigo-700 */
+    --futuristic-bg-end: #047857; /* emerald-700 */
+  }
+  .dark {
+    --glow-color: #2dd4bf; /* teal-400 */
+    --glass-bg: rgba(47, 47, 47, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --futuristic-bg-start: #020617; /* slate-950 */
+    --futuristic-bg-mid: #1d4ed8; /* blue-700 */
+    --futuristic-bg-end: #5b21b6; /* violet-700 */
+  }
+  
+  @keyframes animated-gradient {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .futuristic-bg {
+    background: linear-gradient(-45deg, var(--futuristic-bg-start), var(--futuristic-bg-mid), var(--futuristic-bg-end));
+    background-size: 400% 400%;
+    animation: animated-gradient 15s ease infinite;
+  }
+  
+  .glass-form, .glass-menu, .glass-sidebar {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .login-card {
+    background: rgba(23, 23, 23, 0.6); /* neutral-900 with 60% opacity, dark in both themes */
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .glass-sidebar {
+    border-right: 1px solid var(--glass-border);
+  }
+
+  .glass-button {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    transition: background-color 0.3s, box-shadow 0.3s;
+  }
+
+  .glass-button:hover, .sidebar-item-glow:hover {
+    box-shadow: 0 0 10px 0px var(--glow-color);
+  }
+  
+  .input-glow-wrapper {
+    position: relative;
+    background-color: rgba(0,0,0,0.2);
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  
+  .input-glow-wrapper:focus-within {
+    border-color: var(--glow-color);
+    box-shadow: 0 0 15px 0px var(--glow-color);
+  }
+
+  .btn-glow {
+      transition: background-color 0.3s, box-shadow 0.3s;
+  }
+  .btn-glow:hover:not(:disabled) {
+      box-shadow: 0 0 15px 0px var(--glow-color);
+  }
+
+  /* Profile Sidebar */
+  .profile-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 18rem; /* w-72 */
+    height: 100dvh;
+    z-index: 45; /* Higher z-index to overlap main sidebar */
+    transform: translateX(-100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .profile-sidebar.is-open {
+    transform: translateX(0); /* Overlap the main sidebar */
+  }
+
+  /* Sign Up Slider */
+  .signup-slider {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 100%;
+    max-width: 28rem; /* Equivalent to max-w-md in Tailwind */
+    height: 100dvh;
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 50;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .signup-slider.is-open {
+    transform: translateX(0);
+  }
+
+  /* Divider */
+  .divider-or {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    color: #9ca3af; /* gray-400 */
+  }
+  .divider-or::before,
+  .divider-or::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid #4b5563; /* gray-600 */
+  }
+  .divider-or:not(:empty)::before {
+    margin-right: .5em;
+  }
+  .divider-or:not(:empty)::after {
+    margin-left: .5em;
+  }
+
+  /* Social Login Buttons */
+  .social-login-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem; /* w-12 */
+    height: 3rem; /* h-12 */
+    border-radius: 9999px; /* rounded-full */
+    border: 1px solid #4b5563; /* gray-600 */
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+  .social-login-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: var(--glow-color);
+  }
+
+</style>
+</head>
+  <body class="text-zinc-800 dark:text-gray-100 overflow-hidden">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

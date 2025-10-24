@@ -1,0 +1,7 @@
+{
+  "name": "Copy of ScholarAI",
+  "description": "A highly reliable, pedagogical AI tutor and research assistant specialized in helping students from any country and in any language.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
